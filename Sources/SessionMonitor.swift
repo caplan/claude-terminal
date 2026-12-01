@@ -291,8 +291,9 @@ final class SessionMonitor: ObservableObject {
                 if decoded.needsInput == true && !wasNeeding {
                     self.scheduleNeedsInputNotification()
                 } else if decoded.needsInput != true {
-                    self.pendingNeedsInputWork?.cancel()
-                    self.pendingNeedsInputWork = nil
+                    // The wait is over: drop the banner too, so answered
+                    // prompts do not pile up in Notification Center.
+                    self.withdrawNotification(removeDelivered: wasNeeding)
                 }
                 self.syncTranscriptTailer()
             }
@@ -413,6 +414,19 @@ final class SessionMonitor: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.needsInputSettleSeconds, execute: work)
     }
 
+    private var notificationIdentifier: String { "claude-terminal-\(sessionId.uuidString)" }
+
+    /// Cancels a notification that has not fired yet and, when asked, removes
+    /// the one already delivered. Called when the wait ends and when the
+    /// session closes: without it, a tab closed inside the settle window still
+    /// notified, and delivered banners stayed after the prompt was answered.
+    func withdrawNotification(removeDelivered: Bool = true) {
+        pendingNeedsInputWork?.cancel()
+        pendingNeedsInputWork = nil
+        guard removeDelivered, !isMock else { return }
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [notificationIdentifier])
+    }
+
     private func sendNeedsInputNotification() {
         guard UserDefaults.standard.object(forKey: "notificationsEnabled") as? Bool ?? true else { return }
         guard !NSApp.isActive else { return }
@@ -423,7 +437,7 @@ final class SessionMonitor: ObservableObject {
         content.sound = .default
 
         let request = UNNotificationRequest(
-            identifier: "claude-terminal-\(sessionId.uuidString)",
+            identifier: notificationIdentifier,
             content: content,
             trigger: nil
         )

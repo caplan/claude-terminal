@@ -300,6 +300,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func unregisterSession(_ sessionId: UUID) {
         guard let record = sessions.removeValue(forKey: sessionId) else { return }
         record.monitor.stopMonitoring()
+        record.monitor.withdrawNotification()
         sessionIdForTab.removeValue(forKey: record.tabId)
         tabManagers.removeValue(forKey: record.tabId)
         customTerminalBackgrounds.removeValue(forKey: sessionId)

@@ -470,7 +470,16 @@ func handlePostToolUse(_ state: inout [String: Any], event: [String: Any]) {
     var active = (state["activeTools"] as? [[String: Any]]) ?? []
     active.removeAll(where: { ($0["id"] as? String) == toolId })
     state["activeTools"] = active
-    if active.isEmpty { state["status"] = "thinking" }
+    if active.isEmpty {
+        state["status"] = "thinking"
+        // The mod sends PreToolUse before the permission ask and PostToolUse
+        // after the answer, so a finished call means its ask, if any, is
+        // answered or denied. Nothing else clears the flag until the next
+        // tool or prompt, which left idle sessions marked as waiting. With
+        // other tools still in flight one of them may be the one waiting, so
+        // the flag stays until the last one ends.
+        state["needsInput"] = false
+    }
 
     // Compute how long this tool took locally and add to the
     // cumulative tool-time total for the session.
@@ -504,6 +513,9 @@ func handleStop(_ state: inout [String: Any]) {
     state["currentToolName"] = NSNull()
     state["toolDetail"] = NSNull()
     state["activeTools"] = []
+    // The turn is over, so no ask is pending: a denied or interrupted one
+    // never reaches PostToolUse.
+    state["needsInput"] = false
 }
 
 func handleSubagentStart(_ state: inout [String: Any], event: [String: Any]) {
