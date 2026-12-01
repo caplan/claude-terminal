@@ -32,6 +32,7 @@ struct PreferencesView: View {
     @State private var useCustomBackground: Bool
     @State private var sidebarDefaultVisible: Bool
     @State private var notificationsEnabled: Bool
+    @AppStorage(SessionMonitor.notifyDelayKey) private var notifyDelaySeconds = SessionMonitor.defaultNotifyDelaySeconds
     @State private var appearanceMode: AppearanceMode
     @State private var menuBarIconVisible: Bool
     @State private var menuBarTrigger: String
@@ -145,7 +146,14 @@ struct PreferencesView: View {
                         UserDefaults.standard.set(notificationsEnabled, forKey: "notificationsEnabled")
                         Self.writeNotificationFlag(notificationsEnabled)
                     }
-                Text("Sends a macOS notification when Claude is waiting for permission approval or asks a question.")
+                Picker("Notify after", selection: $notifyDelaySeconds) {
+                    ForEach(SessionMonitor.notifyDelayChoices, id: \.self) { seconds in
+                        Text(seconds < 60 ? "\(seconds) seconds" : "\(seconds / 60) minute\(seconds == 60 ? "" : "s")")
+                            .tag(seconds)
+                    }
+                }
+                .disabled(!notificationsEnabled)
+                Text("Sends a macOS notification when Claude has waited this long for permission approval or an answer, and you are in another app. A wait you answer sooner sends nothing.")
                     .font(.system(size: 11))
                     .foregroundColor(Color(nsColor: .secondaryLabelColor))
             }

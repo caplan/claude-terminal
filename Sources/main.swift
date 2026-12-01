@@ -80,6 +80,7 @@ func parseCLIArguments() -> CLIArguments? {
                                         appearanceMode          System | Light | Dark
                                         sidebarDefaultVisible   true | false
                                         notificationsEnabled    true | false
+                                        needsInputNotifyDelaySeconds  seconds (default 30)
                                         menuBarIconVisible      true | false
                                         menuBarTrigger          hover | click
               -h, --help              Show this help

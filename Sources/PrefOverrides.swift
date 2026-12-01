@@ -12,11 +12,12 @@ enum PrefOverrides {
         case stringEnum([String])
     }
 
-    /// Allowlist: the five preferences exposed in the Settings UI.
+    /// Allowlist: the preferences exposed in the Settings UI.
     static let supported: [String: Spec] = [
         "appearanceMode":          .stringEnum(["System", "Light", "Dark"]),
         "sidebarDefaultVisible":   .bool,
         "notificationsEnabled":    .bool,
+        "needsInputNotifyDelaySeconds": .int,
         "menuBarIconVisible":      .bool,
         "menuBarTrigger":          .stringEnum(["hover", "click"]),
     ]

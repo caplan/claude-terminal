@@ -396,10 +396,18 @@ final class SessionMonitor: ObservableObject {
         return result
     }
 
-    /// How long `needsInput` must hold before it notifies. Auto-mode asks, quick
-    /// answers in another window and prompts that clear by themselves flip the
-    /// flag for a few seconds; those are not real waits.
-    private static let needsInputSettleSeconds: TimeInterval = 10
+    /// How long `needsInput` must hold before it notifies (Settings >
+    /// Notifications). Auto-mode asks, quick answers in another window and
+    /// prompts that clear by themselves flip the flag for a few seconds; those
+    /// are not real waits. In the hook log of 250 permission waits, 131 ended
+    /// within 10 s and 68 more within 30 s, so 30 s is the default.
+    static let notifyDelayKey = "needsInputNotifyDelaySeconds"
+    static let notifyDelayChoices: [Int] = [10, 30, 60, 120]
+    static let defaultNotifyDelaySeconds = 30
+    static var needsInputSettleSeconds: TimeInterval {
+        let saved = UserDefaults.standard.integer(forKey: notifyDelayKey)
+        return TimeInterval(saved > 0 ? saved : defaultNotifyDelaySeconds)
+    }
     private var pendingNeedsInputWork: DispatchWorkItem?
 
     private func scheduleNeedsInputNotification() {
